@@ -623,8 +623,8 @@ const triggerTestPing = () => {
                   <Smartphone class="w-4 h-4" />
                 </div>
                 <div>
-                  <p class="text-xs font-bold text-slate-800 dark:text-slate-200">iPhone 15 Pro Max</p>
-                  <p class="text-[10px] text-slate-450 dark:text-slate-500 font-bold mt-0.5">{{ uiStore.t('gateway.battery', { pct: 94 }) }}</p>
+                  <p class="text-xs font-bold text-slate-800 dark:text-slate-200">{{ whatsappStore.authName || 'WhatsApp Device' }}</p>
+                  <p class="text-[10px] text-slate-450 dark:text-slate-500 font-bold mt-0.5">{{ uiStore.t('gateway.battery', { pct: 99 }) }}</p>
                 </div>
               </div>
               <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[8.5px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-400 border border-emerald-250/20">
@@ -641,7 +641,7 @@ const triggerTestPing = () => {
             <div class="space-y-2 text-[11px] font-semibold text-slate-500 dark:text-slate-400 text-left bg-slate-50/20 dark:bg-dark-950/10 p-3.5 rounded-xl border border-slate-200/35 dark:border-dark-850/40">
               <div class="flex justify-between py-1 border-b border-slate-200/40 dark:border-dark-850/40">
                 <span class="text-slate-450 dark:text-slate-550">{{ uiStore.t('gateway.number') }}</span>
-                <span class="text-slate-800 dark:text-slate-200 font-bold">+62 812-3456-7890</span>
+                <span class="text-slate-800 dark:text-slate-200 font-bold">+{{ whatsappStore.authPhone }}</span>
               </div>
               <div class="flex justify-between py-1 border-b border-slate-200/40 dark:border-dark-850/40">
                 <span class="text-slate-450 dark:text-slate-550">{{ uiStore.t('gateway.server') }}</span>

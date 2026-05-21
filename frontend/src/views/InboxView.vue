@@ -35,6 +35,36 @@ const isQuickRepliesOpen = ref(false)
 // Reply reference state
 const replyMessageRef = ref<Message | null>(null)
 
+// New Chat Modal state
+const isNewChatModalOpen = ref(false)
+const newChatName = ref('')
+const newChatPhone = ref('')
+
+const handleCreateChat = () => {
+  if (!newChatName.value.trim() || !newChatPhone.value.trim()) {
+    uiStore.addToast('Nama dan nomor WhatsApp wajib diisi!', 'warning')
+    return
+  }
+  
+  // Format target phone
+  let cleaned = newChatPhone.value.replace(/\D/g, '')
+  if (cleaned.startsWith('0')) {
+    cleaned = '62' + cleaned.substring(1)
+  }
+  const targetId = (cleaned + '_s_whatsapp_net')
+
+  whatsappStore.createChat(newChatName.value.trim(), newChatPhone.value.trim())
+  
+  // Select newly created chat
+  whatsappStore.activeChatId = targetId
+  
+  // Clear and close
+  newChatName.value = ''
+  newChatPhone.value = ''
+  isNewChatModalOpen.value = false
+  uiStore.addToast('Sesi chat baru berhasil dibuat!', 'success')
+}
+
 // Scroll conversation to bottom on update
 const scrollToBottom = () => {
   nextTick(() => {
@@ -120,7 +150,7 @@ const insertQuickReply = (text: string) => {
 // Change Chat status (Open, Pending, Closed)
 const handleUpdateChatStatus = (status: 'open' | 'pending' | 'closed') => {
   if (whatsappStore.activeChat) {
-    whatsappStore.activeChat.status = status
+    whatsappStore.updateChatStatus(whatsappStore.activeChat.id, status)
     uiStore.addToast(`Status chat diubah menjadi ${status.toUpperCase()}`, 'info')
   }
 }
@@ -175,17 +205,26 @@ const getChatsByStatus = (status: 'open' | 'pending' | 'closed') => {
           </span>
         </div>
 
-        <!-- Search Bar -->
-        <div class="relative">
-          <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 pointer-events-none">
-            <Search class="w-4 h-4" />
-          </span>
-          <input 
-            type="text" 
-            v-model="whatsappStore.searchQuery"
-            placeholder="Cari chat atau telepon..."
-            class="w-full pl-9 pr-4 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 dark:bg-dark-800 dark:border-dark-800 dark:text-white input-focus"
-          />
+        <!-- Search Bar & New Chat Button -->
+        <div class="flex gap-2">
+          <div class="relative flex-grow">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400 pointer-events-none">
+              <Search class="w-4 h-4" />
+            </span>
+            <input 
+              type="text" 
+              v-model="whatsappStore.searchQuery"
+              placeholder="Cari chat atau telepon..."
+              class="w-full pl-9 pr-4 py-1.5 text-xs rounded-xl border border-slate-200 bg-slate-50 dark:bg-dark-800 dark:border-dark-800 dark:text-white input-focus"
+            />
+          </div>
+          <button 
+            @click="isNewChatModalOpen = true"
+            class="px-2.5 bg-indigo-650 hover:bg-indigo-700 text-white rounded-xl flex items-center justify-center shadow-md shadow-indigo-500/10 transition-all text-xs shrink-0 font-bold"
+            title="Mulai Chat Baru"
+          >
+            <Plus class="w-4 h-4" />
+          </button>
         </div>
 
         <!-- Filters Tabs -->
@@ -615,6 +654,67 @@ const getChatsByStatus = (status: 'open' | 'pending' | 'closed') => {
             class="mt-4 px-3.5 py-1.5 text-[10px] font-bold bg-primary-600 text-white rounded-lg hover:bg-primary-700"
           >
             Hubungkan ke CRM Prospek
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Start New Chat Modal -->
+    <div 
+      v-if="isNewChatModalOpen" 
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-sm bg-slate-900/40 animate-fade-in text-left text-xs"
+    >
+      <div 
+        class="bg-white dark:bg-dark-900 border border-slate-200 dark:border-dark-800 rounded-2xl p-6 shadow-2xl w-full max-w-sm relative space-y-4"
+      >
+        <button 
+          @click="isNewChatModalOpen = false" 
+          class="absolute top-4 right-4 p-1 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-dark-800 transition-colors"
+        >
+          <X class="w-4 h-4" />
+        </button>
+
+        <div class="space-y-1">
+          <h3 class="text-base font-bold font-display text-slate-900 dark:text-white">Mulai Chat Baru</h3>
+          <p class="text-[10px] text-slate-550 dark:text-slate-400 font-medium">
+            Masukkan detail untuk memulai sesi WhatsApp riil dengan nomor baru.
+          </p>
+        </div>
+
+        <div class="space-y-3">
+          <div class="space-y-1">
+            <label class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">Nama Kontak:</label>
+            <input 
+              type="text" 
+              v-model="newChatName" 
+              placeholder="Contoh: Ahmad Fauzi"
+              class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-250 bg-slate-50 dark:bg-dark-800 dark:border-dark-800 dark:text-white input-focus"
+            />
+          </div>
+
+          <div class="space-y-1">
+            <label class="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase">Nomor WhatsApp:</label>
+            <input 
+              type="text" 
+              v-model="newChatPhone" 
+              placeholder="Contoh: 08123456789 atau 628123456789"
+              class="w-full px-3.5 py-2 text-xs rounded-xl border border-slate-250 bg-slate-50 dark:bg-dark-800 dark:border-dark-800 dark:text-white input-focus"
+            />
+          </div>
+        </div>
+
+        <div class="flex gap-3 pt-2">
+          <button 
+            @click="isNewChatModalOpen = false" 
+            class="flex-1 py-2 text-xs font-bold text-slate-650 dark:text-slate-350 border border-slate-200 dark:border-dark-800 rounded-xl hover:bg-slate-50 dark:hover:bg-dark-800 transition-colors"
+          >
+            Batal
+          </button>
+          <button 
+            @click="handleCreateChat" 
+            class="flex-1 py-2 text-xs font-bold text-white bg-indigo-650 hover:bg-indigo-700 rounded-xl shadow-md shadow-indigo-500/10 transition-all"
+          >
+            Mulai Chat
           </button>
         </div>
       </div>

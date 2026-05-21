@@ -1,0 +1,4 @@
+session_auth/
+dist/
+node_modules/
+*.log

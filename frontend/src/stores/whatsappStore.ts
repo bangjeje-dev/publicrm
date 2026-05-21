@@ -33,84 +33,23 @@ export interface Chat {
 export const useWhatsappStore = defineStore('whatsapp', () => {
   const uiStore = useUiStore()
 
-  // WhatsApp connection states
+  // WebSocket Connection & Logs
+  const socket = ref<WebSocket | null>(null)
+  const sessionLogs = ref<string[]>([
+    'System initialized.',
+    'Baileys WebSocket service running on port 9000.'
+  ])
+
+  // Core reactive WhatsApp connection states
   const sessionStatus = ref<'disconnected' | 'connecting' | 'connected'>('disconnected')
   const qrCode = ref<string>('')
   const qrCodeExpiry = ref<number>(0)
+  const authPhone = ref<string>('')
+  const authName = ref<string>('')
 
-  // Seed Initial Chats Data
-  const chats = ref<Chat[]>([
-    {
-      id: 'chat_1',
-      name: 'Budi Santoso',
-      phone: '6281234567890',
-      avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
-      unreadCount: 2,
-      lastMessageText: 'Halo mas, pricelist untuk paket agency berapa ya?',
-      lastMessageTime: '12:05',
-      status: 'open',
-      labels: ['Lead', 'Warm'],
-      leadId: 'lead_1'
-    },
-    {
-      id: 'chat_2',
-      name: 'Siti Rahma',
-      phone: '6285678901234',
-      avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
-      unreadCount: 0,
-      lastMessageText: 'Siap, bukti transfer sudah saya kirim ke email.',
-      lastMessageTime: 'Yesterday',
-      status: 'closed',
-      labels: ['Customer'],
-      leadId: 'lead_2'
-    },
-    {
-      id: 'chat_3',
-      name: 'Rian Hidayat',
-      phone: '6287712345678',
-      avatar: 'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
-      unreadCount: 0,
-      lastMessageText: 'Saya review dulu penawarannya ya mas.',
-      lastMessageTime: '2 days ago',
-      status: 'pending',
-      labels: ['Lead', 'Cold'],
-      leadId: 'lead_3'
-    },
-    {
-      id: 'chat_4',
-      name: 'Dev Team Support',
-      phone: 'Group_123',
-      avatar: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
-      unreadCount: 1,
-      lastMessageText: 'Roni: Modul broadcast sudah lolos testing.',
-      lastMessageTime: '10:45',
-      status: 'open',
-      labels: [],
-    }
-  ])
-
-  // Seed Initial Messages Log
-  const messages = ref<Record<string, Message[]>>({
-    chat_1: [
-      { id: 'm1', text: 'Halo, selamat pagi. Ada yang bisa kami bantu?', timestamp: '09:00', sender: 'me', status: 'read' },
-      { id: 'm2', text: 'Pagi mas, saya tertarik dengan layanan PublicRM.', timestamp: '09:15', sender: 'contact', status: 'read' },
-      { id: 'm3', text: 'Tentu! Kami memiliki paket personal dan agency. Mau tahu tentang paket yang mana?', timestamp: '09:18', sender: 'me', status: 'read' },
-      { id: 'm4', text: 'Halo mas, pricelist untuk paket agency berapa ya?', timestamp: '12:05', sender: 'contact', status: 'read' }
-    ],
-    chat_2: [
-      { id: 'm5', text: 'Selamat sore bu Siti, apakah invoice pembayaran sudah aman?', timestamp: 'Yesterday, 15:30', sender: 'me', status: 'read' },
-      { id: 'm6', text: 'Siap, bukti transfer sudah saya kirim ke email.', timestamp: 'Yesterday, 15:45', sender: 'contact', status: 'read' }
-    ],
-    chat_3: [
-      { id: 'm7', text: 'Berikut saya kirim proposal kerja sama kita.', timestamp: '2 days ago, 14:00', sender: 'me', status: 'read' },
-      { id: 'm7_doc', text: 'Proposal_Kerjasama_PublicRM.pdf', timestamp: '2 days ago, 14:01', sender: 'me', status: 'read', mediaUrl: '#', mediaType: 'document' },
-      { id: 'm8', text: 'Saya review dulu penawarannya ya mas.', timestamp: '2 days ago, 14:15', sender: 'contact', status: 'read' }
-    ],
-    chat_4: [
-      { id: 'm9', text: 'Silakan info perkembangan bug dashboard.', timestamp: '10:30', sender: 'me', status: 'read' },
-      { id: 'm10', text: 'Roni: Modul broadcast sudah lolos testing.', timestamp: '10:45', sender: 'contact', status: 'read' }
-    ]
-  })
+  // Seed Lists loaded dynamically from Backend
+  const chats = ref<Chat[]>([])
+  const messages = ref<Record<string, Message[]>>({})
 
   // Active chat state
   const activeChatId = ref<string | null>('chat_1')
@@ -123,6 +62,109 @@ export const useWhatsappStore = defineStore('whatsapp', () => {
     { trigger: '/harga', text: 'Paket PublicRM CRM: \n1. Personal: Rp 99.000 / bln\n2. Agency: Rp 299.000 / bln\nInfo selengkapnya kunjungi web kami.' },
     { trigger: '/transfer', text: 'Silakan lakukan transfer pembayaran ke Rekening BCA: 123-456-7890 a/n PublicRM. Terima kasih.' }
   ])
+
+  // Establish WebSocket client connection
+  const connectWebSocket = () => {
+    if (socket.value && (socket.value.readyState === WebSocket.CONNECTING || socket.value.readyState === WebSocket.OPEN)) {
+      return
+    }
+
+    const ws = new WebSocket('ws://localhost:9000')
+    socket.value = ws
+
+    ws.onopen = () => {
+      console.log('[WS Store] Connected to backend on port 9000')
+      sessionLogs.value.push('[System UI] Connected to WhatsApp service backend on port 9000.')
+    }
+
+    ws.onmessage = (event) => {
+      try {
+        const parsed = JSON.parse(event.data)
+        const { type, payload } = parsed
+
+        switch (type) {
+          case 'INITIAL_STATE':
+          case 'STATE_UPDATE':
+            sessionStatus.value = payload.sessionStatus
+            qrCode.value = payload.qrCode
+            qrCodeExpiry.value = payload.qrCodeExpiry
+            authPhone.value = payload.authPhone || ''
+            authName.value = payload.authName || ''
+            
+            if (payload.sessionLogs) {
+              sessionLogs.value = payload.sessionLogs
+            }
+            if (payload.chats) {
+              chats.value = payload.chats
+            }
+            if (payload.messages) {
+              messages.value = payload.messages
+            }
+            break
+
+          case 'LOG_APPENDED':
+            sessionLogs.value.push(payload)
+            break
+
+          case 'INBOUND_MESSAGE': {
+            const { chatId, chat, message } = payload
+
+            // Sync the individual chat object in our array
+            const chatIndex = chats.value.findIndex(c => c.id === chatId)
+            if (chatIndex !== -1) {
+              chats.value[chatIndex] = chat
+            } else {
+              chats.value.unshift(chat)
+            }
+
+            // Sync the message list for this chat
+            if (!messages.value[chatId]) {
+              messages.value[chatId] = []
+            }
+            messages.value[chatId].push(message)
+
+            // Trigger UI toast notification
+            uiStore.addToast(`Pesan baru dari ${chat.name}: "${message.text.substring(0, 30)}..."`, 'info')
+
+            // Log activity to lead system if leadId is associated
+            if (chat.leadId) {
+              const leadsStore = useLeadsStore()
+              leadsStore.addLeadActivity(chat.leadId, `WhatsApp baru: "${message.text.substring(0, 20)}..."`, 'chat')
+            }
+            break
+          }
+
+          case 'MESSAGE_STATUS_UPDATE': {
+            const { chatId, messageId, status } = payload
+            const chatMsgs = messages.value[chatId]
+            if (chatMsgs) {
+              const msg = chatMsgs.find(m => m.id === messageId)
+              if (msg) {
+                msg.status = status
+              }
+            }
+            break
+          }
+        }
+      } catch (err) {
+        console.error('[WS Store] Error parsing websocket message:', err)
+      }
+    }
+
+    ws.onclose = () => {
+      console.log('[WS Store] Disconnected from backend, retrying in 5s...')
+      sessionLogs.value.push('[System UI] Connection to backend lost. Reconnecting in 5 seconds...')
+      socket.value = null
+      setTimeout(connectWebSocket, 5000)
+    }
+
+    ws.onerror = (err) => {
+      console.error('[WS Store] WebSocket error:', err)
+    }
+  }
+
+  // Auto connect on store init
+  connectWebSocket()
 
   // Get active conversation messages
   const activeChatMessages = computed(() => {
@@ -168,160 +210,71 @@ export const useWhatsappStore = defineStore('whatsapp', () => {
     return result
   })
 
-  // Send Message Logic
+  // Send Message Logic (dispatched via WebSocket)
   const sendMessage = (text: string, mediaUrl?: string, mediaType?: 'image' | 'document', replyTo?: Message['replyTo']) => {
     if (!activeChatId.value) return
     
-    const time = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
-    const newMsg: Message = {
-      id: 'm_' + Math.random().toString(36).substring(2, 9),
-      text,
-      timestamp: time,
-      sender: 'me',
-      status: 'sent',
-      mediaUrl,
-      mediaType,
-      replyTo
-    }
-
-    // Initialize array if empty
-    if (!messages.value[activeChatId.value]) {
-      messages.value[activeChatId.value] = []
-    }
-
-    messages.value[activeChatId.value].push(newMsg)
-
-    // Update chat last message
-    const chatIndex = chats.value.findIndex(c => c.id === activeChatId.value)
-    if (chatIndex !== -1) {
-      chats.value[chatIndex].lastMessageText = text || (mediaType === 'image' ? '📷 Image' : '📄 Document')
-      chats.value[chatIndex].lastMessageTime = time
-    }
-
-    // Simulated status update: delivered -> read
-    setTimeout(() => {
-      newMsg.status = 'delivered'
-      setTimeout(() => {
-        newMsg.status = 'read'
-      }, 1000)
-    }, 1000)
-
-    // Trigger auto-simulation reply occasionally if connection is connected
-    if (sessionStatus.value === 'connected' && text.toLowerCase().includes('harga')) {
-      setTimeout(() => {
-        receiveSimulatedMessage(
-          activeChatId.value!,
-          'Halo mas, harganya terjangkau sekali. Bisa dibantu cara pembayarannya?',
-          activeChat.value?.name || 'Contact'
-        )
-      }, 3000)
+    if (socket.value && socket.value.readyState === WebSocket.OPEN) {
+      socket.value.send(JSON.stringify({
+        type: 'SEND_MESSAGE',
+        payload: {
+          chatId: activeChatId.value,
+          text,
+          replyTo
+        }
+      }))
+    } else {
+      uiStore.addToast('Gagal mengirim pesan: Service backend tidak terhubung.', 'error')
     }
   }
 
-  // Receive message logic (simulated Baileys callback)
-  const receiveSimulatedMessage = (chatId: string, text: string, senderName: string) => {
-    const time = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })
-    const newMsg: Message = {
-      id: 'm_' + Math.random().toString(36).substring(2, 9),
-      text,
-      timestamp: time,
-      sender: 'contact',
-      status: 'read'
-    }
-
-    if (!messages.value[chatId]) {
-      messages.value[chatId] = []
-    }
-    messages.value[chatId].push(newMsg)
-
-    // Update chat stats
-    const chatIndex = chats.value.findIndex(c => c.id === chatId)
-    if (chatIndex !== -1) {
-      chats.value[chatIndex].lastMessageText = text
-      chats.value[chatIndex].lastMessageTime = time
-      if (activeChatId.value !== chatId) {
-        chats.value[chatIndex].unreadCount++
-      }
-    }
-
-    // Add toast notify
-    uiStore.addToast(`Pesan baru dari ${senderName}: "${text.substring(0, 30)}..."`, 'info')
-  }
-
-  // Session simulator functions
+  // Session functions mapped to Backend WS server
   const generateQRCode = () => {
-    sessionStatus.value = 'connecting'
-    qrCode.value = 'QR_CODE_SIMULATOR_' + Math.random().toString(36).substring(2, 9)
-    qrCodeExpiry.value = Date.now() + 15000 // 15s expiry
-    
-    uiStore.addToast('Membuat QR Code WhatsApp...', 'info', 2000)
+    if (socket.value && socket.value.readyState === WebSocket.OPEN) {
+      socket.value.send(JSON.stringify({ type: 'GENERATE_QR' }))
+    } else {
+      uiStore.addToast('Gagal membuat QR Code: Service backend tidak terhubung.', 'error')
+    }
   }
 
   const simulateSuccessfulScan = () => {
-    if (sessionStatus.value !== 'connecting') return
-    
-    sessionStatus.value = 'connected'
-    qrCode.value = ''
-    uiStore.addToast('WhatsApp Berhasil Terkoneksi!', 'success', 4000)
-
-    const leadsStore = useLeadsStore()
-    leadsStore.addLeadActivity('system', 'WhatsApp Engine: Sesi berhasil dikoneksikan via QR Code', 'system')
-
-    // Start background routine that adds periodic incoming messages to simulate high fidelity CRM
-    startSimulationLoop()
+    if (socket.value && socket.value.readyState === WebSocket.OPEN) {
+      socket.value.send(JSON.stringify({ type: 'SIMULATE_SCAN' }))
+    } else {
+      uiStore.addToast('Gagal simulasi scan: Service backend tidak terhubung.', 'error')
+    }
   }
 
   const disconnectSession = () => {
-    sessionStatus.value = 'disconnected'
-    qrCode.value = ''
-    uiStore.addToast('Sesi WhatsApp Diputus.', 'warning', 3000)
-
-    const leadsStore = useLeadsStore()
-    leadsStore.addLeadActivity('system', 'WhatsApp Engine: Sesi diputus secara manual oleh pengguna', 'system')
-
-    stopSimulationLoop()
+    if (socket.value && socket.value.readyState === WebSocket.OPEN) {
+      socket.value.send(JSON.stringify({ type: 'DISCONNECT' }))
+    } else {
+      uiStore.addToast('Gagal memutus sesi: Service backend tidak terhubung.', 'error')
+    }
   }
 
-  // Simulation loop trigger
-  let simulationTimer: any = null
-  const simulationPool = [
-    { text: 'Halo gan, barangnya ready stock ga?', name: 'Yusuf Hakim', phone: '6289988776655' },
-    { text: 'Mas, saya mau upgrade ke paket agency dong.', name: 'Citra Dewi', phone: '6281122334455' },
-    { text: 'Tolong kirim ulang proposal penawaran harga kemarin ya.', name: 'Rian Hidayat', phone: '6287712345678' }
-  ]
+  const updateChatStatus = (chatId: string, status: 'open' | 'pending' | 'closed') => {
+    const chat = chats.value.find(c => c.id === chatId)
+    if (chat) {
+      chat.status = status
+    }
 
-  const startSimulationLoop = () => {
-    if (simulationTimer) return
-    simulationTimer = setInterval(() => {
-      // Pick random simulated user query
-      const item = simulationPool[Math.floor(Math.random() * simulationPool.length)]
-      
-      // Find if chat exists, or create one
-      let existingChat = chats.value.find(c => c.phone === item.phone)
-      if (!existingChat) {
-        const id = 'chat_sim_' + Math.random().toString(36).substring(2, 5)
-        existingChat = {
-          id,
-          name: item.name,
-          phone: item.phone,
-          avatar: `https://images.unsplash.com/photo-${1500000000000 + Math.floor(Math.random() * 1000000)}?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80`,
-          unreadCount: 1,
-          lastMessageText: item.text,
-          lastMessageTime: 'Just now',
-          status: 'open',
-          labels: ['Lead']
-        }
-        chats.value.unshift(existingChat)
-      }
-      
-      receiveSimulatedMessage(existingChat.id, item.text, item.name)
-    }, 45000) // every 45s a simulated chat inquiry comes in
+    if (socket.value && socket.value.readyState === WebSocket.OPEN) {
+      socket.value.send(JSON.stringify({
+        type: 'UPDATE_CHAT_STATUS',
+        payload: { chatId, status }
+      }))
+    }
   }
 
-  const stopSimulationLoop = () => {
-    if (simulationTimer) {
-      clearInterval(simulationTimer)
-      simulationTimer = null
+  const createChat = (name: string, phone: string) => {
+    if (socket.value && socket.value.readyState === WebSocket.OPEN) {
+      socket.value.send(JSON.stringify({
+        type: 'CREATE_CHAT',
+        payload: { name, phone }
+      }))
+    } else {
+      uiStore.addToast('Gagal membuat chat: Service backend tidak terhubung.', 'error')
     }
   }
 
@@ -329,19 +282,23 @@ export const useWhatsappStore = defineStore('whatsapp', () => {
     sessionStatus,
     qrCode,
     qrCodeExpiry,
+    authPhone,
+    authName,
     chats,
     messages,
     activeChatId,
     searchQuery,
     activeFilter,
     quickReplies,
+    sessionLogs,
     activeChatMessages,
     activeChat,
     filteredChats,
     sendMessage,
-    receiveSimulatedMessage,
     generateQRCode,
     simulateSuccessfulScan,
-    disconnectSession
+    disconnectSession,
+    updateChatStatus,
+    createChat
   }
 })

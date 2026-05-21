@@ -1,0 +1,171 @@
+{
+  "chats": [
+    {
+      "id": "6282318854460_s_whatsapp_net",
+      "name": "Bangjeje.dev (Saya)",
+      "phone": "6282318854460",
+      "avatar": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80",
+      "unreadCount": 0,
+      "lastMessageText": "Test lagi",
+      "lastMessageTime": "15:49",
+      "status": "open",
+      "labels": [
+        "Self Chat",
+        "Personal"
+      ]
+    },
+    {
+      "id": "chat_1",
+      "name": "Budi Santoso",
+      "phone": "6281234567890",
+      "avatar": "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80",
+      "unreadCount": 0,
+      "lastMessageText": "Halo mas, pricelist untuk paket agency berapa ya?",
+      "lastMessageTime": "12:05",
+      "status": "open",
+      "labels": [
+        "Lead",
+        "Warm"
+      ],
+      "leadId": "lead_1"
+    },
+    {
+      "id": "chat_2",
+      "name": "Siti Rahma",
+      "phone": "6285678901234",
+      "avatar": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80",
+      "unreadCount": 0,
+      "lastMessageText": "Siap, bukti transfer sudah saya kirim ke email.",
+      "lastMessageTime": "Yesterday",
+      "status": "closed",
+      "labels": [
+        "Customer"
+      ],
+      "leadId": "lead_2"
+    },
+    {
+      "id": "chat_3",
+      "name": "Rian Hidayat",
+      "phone": "6287712345678",
+      "avatar": "https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80",
+      "unreadCount": 0,
+      "lastMessageText": "Saya review dulu penawarannya ya mas.",
+      "lastMessageTime": "2 days ago",
+      "status": "pending",
+      "labels": [
+        "Lead",
+        "Cold"
+      ],
+      "leadId": "lead_3"
+    },
+    {
+      "id": "0_s_whatsapp_net",
+      "name": "WhatsApp Contact",
+      "phone": "0",
+      "avatar": "https://images.unsplash.com/photo-1500000085739?auto=format&fit=facearea&facepad=2&w=256&h=256&q=80",
+      "unreadCount": 0,
+      "lastMessageText": "Percakapan tersinkronisasi.",
+      "lastMessageTime": "15:54",
+      "status": "open",
+      "labels": [
+        "WhatsApp"
+      ]
+    }
+  ],
+  "messages": {
+    "chat_1": [
+      {
+        "id": "m1",
+        "text": "Halo, selamat pagi. Ada yang bisa kami bantu?",
+        "timestamp": "09:00",
+        "sender": "me",
+        "status": "read"
+      },
+      {
+        "id": "m2",
+        "text": "Pagi mas, saya tertarik dengan layanan PublicRM.",
+        "timestamp": "09:15",
+        "sender": "contact",
+        "status": "read"
+      },
+      {
+        "id": "m3",
+        "text": "Tentu! Kami memiliki paket personal dan agency. Mau tahu tentang paket yang mana?",
+        "timestamp": "09:18",
+        "sender": "me",
+        "status": "read"
+      },
+      {
+        "id": "m4",
+        "text": "Halo mas, pricelist untuk paket agency berapa ya?",
+        "timestamp": "12:05",
+        "sender": "contact",
+        "status": "read"
+      }
+    ],
+    "chat_2": [
+      {
+        "id": "m5",
+        "text": "Selamat sore bu Siti, apakah invoice pembayaran sudah aman?",
+        "timestamp": "Yesterday, 15:30",
+        "sender": "me",
+        "status": "read"
+      },
+      {
+        "id": "m6",
+        "text": "Siap, bukti transfer sudah saya kirim ke email.",
+        "timestamp": "Yesterday, 15:45",
+        "sender": "contact",
+        "status": "read"
+      }
+    ],
+    "chat_3": [
+      {
+        "id": "m7",
+        "text": "Berikut saya kirim proposal kerja sama kita.",
+        "timestamp": "2 days ago, 14:00",
+        "sender": "me",
+        "status": "read"
+      },
+      {
+        "id": "m7_doc",
+        "text": "Proposal_Kerjasama_PublicRM.pdf",
+        "timestamp": "2 days ago, 14:01",
+        "sender": "me",
+        "status": "read",
+        "mediaUrl": "#",
+        "mediaType": "document"
+      },
+      {
+        "id": "m8",
+        "text": "Saya review dulu penawarannya ya mas.",
+        "timestamp": "2 days ago, 14:15",
+        "sender": "contact",
+        "status": "read"
+      }
+    ],
+    "6282318854460_s_whatsapp_net": [
+      {
+        "id": "self_welcome_1",
+        "text": "Halo Bangjeje.dev! Koneksi WhatsApp dengan nomor Anda +6282318854460 telah terintegrasi dengan sukses.",
+        "timestamp": "15:37",
+        "sender": "contact",
+        "status": "read"
+      },
+      {
+        "id": "self_welcome_2",
+        "text": "Ini adalah ruang obrolan pribadi Anda (Self Chat). Anda bisa mengetik pesan di sini untuk menguji pengiriman pesan real-time langsung ke WhatsApp Anda!",
+        "timestamp": "15:37",
+        "sender": "contact",
+        "status": "read"
+      },
+      {
+        "id": "m_td8v3hd",
+        "text": "Test lagi",
+        "timestamp": "15:49",
+        "sender": "me",
+        "status": "read"
+      }
+    ]
+  }
+}
